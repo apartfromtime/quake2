@@ -1,0 +1,12 @@
+baseq2
+*.dll
+*.exe
+*.exp
+*.lib
+*.pdb
+code/.vs
+code/debug
+code/_objs
+code/release
+code/x64
+code/*/*.vcxproj.user
