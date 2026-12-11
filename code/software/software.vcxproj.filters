@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="..\game\q_shared.c" />
+    <ClCompile Include="..\engine\win32\q_shwin.c" />
+    <ClCompile Include="..\engine\win32\rw_ddraw.c" />
+    <ClCompile Include="..\engine\win32\rw_dib.c" />
+    <ClCompile Include="..\engine\win32\rw_imp.c" />
+    <ClCompile Include="rendering.cpp" />
+    <ClCompile Include="r_image.cpp" />
+    <ClCompile Include="r_light.cpp" />
+    <ClCompile Include="r_main.c" />
+    <ClCompile Include="r_model.c" />
+    <ClCompile Include="r_sky.cpp" />
+    <ClCompile Include="r_surf.cpp" />
+    <ClCompile Include="r_world_rendering.cpp" />
+    <ClCompile Include="rasterizer\fullscreen_draw_commands.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="rasterizer\math_lib\matrix.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="r_model_rendering.cpp" />
+    <ClCompile Include="rasterizer\rasterization.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="rasterizer\rendering_commands.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="rasterizer\texture.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="rasterizer\math_lib\vec.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+    <ClCompile Include="rasterizer\vertex_processing.cpp">
+      <Filter>rasterizer</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\engine\client\ref.h" />
+    <ClInclude Include="..\game\q_shared.h" />
+    <ClInclude Include="..\engine\qcommon\qcommon.h" />
+    <ClInclude Include="..\engine\qcommon\qfiles.h" />
+    <ClInclude Include="..\engine\win32\rw_win.h" />
+    <ClInclude Include="..\engine\win32\winquake.h" />
+    <ClInclude Include="anorms.h" />
+    <ClInclude Include="rand1k.h" />
+    <ClInclude Include="rendering.h" />
+    <ClInclude Include="r_light.h" />
+    <ClInclude Include="r_local.h" />
+    <ClInclude Include="r_model.h" />
+    <ClInclude Include="r_model_rendering.h" />
+    <ClInclude Include="r_surf.h" />
+    <ClInclude Include="r_world_rendering.h" />
+    <ClInclude Include="rasterizer\fast_math.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\fixed.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\psr.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\psr_mmx.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\rasterization.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\rendering_commands.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\rendering_state.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\texture.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+    <ClInclude Include="rasterizer\vertex_processing.h">
+      <Filter>rasterizer</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="ref_soft.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="rasterizer">
+      <UniqueIdentifier>{e07337b8-1528-43a6-bfb4-8d30305330b1}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
