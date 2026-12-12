@@ -5,8 +5,6 @@
 extern "C" mleaf_t *Mod_PointInLeaf (vec3_t p, model_t *model);
 extern "C" void R_MarkLeaves (void);
 
-extern Texture* R_FindTexture( char* name );
-extern Texture* R_FindTexture(image_t* image);
 extern int R_GetImageIndex(image_t* image);
 
 void DrawCharString( int x, int y, const char* str );
@@ -548,11 +546,10 @@ int DrawWorldSurface( msurface_t* surf, triangle_draw_func_t near_draw_func, tri
 	//select texture and mip level
 	int mip_level;
 	mip_level= GetSurfaceMipLevel( surf, final_vertex_count );
-	Texture* tex;
-	tex= R_FindTexture( texinfo->image );
+	SBint texture_id = texinfo->image->texnum;
 	if( mip_level >= MIPLEVELS ) mip_level= MIPLEVELS-1;
 	command_buffer.current_pos +=
-	ComIn_SetTextureLod( command_buffer.current_pos + (char*)command_buffer.buffer, tex, mip_level );
+	ComIn_SetTextureLod( command_buffer.current_pos + (char*)command_buffer.buffer, texture_id, mip_level );
 
 put_draw_command:
 	bool no_lightmaps= (surf->flags&SURF_DRAWTURB)!= 0 || (surf->texinfo->flags&SURF_WARP)!= 0;

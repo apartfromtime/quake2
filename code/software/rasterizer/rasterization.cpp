@@ -145,15 +145,15 @@ void SetConstantColor( const unsigned char* color )
     Byte4Copy( constant_color, color );
 }
 
-void SetTexture( const Texture* t )
+void SetTexture( const SBint texture_id )
 {
-    current_texture_data= t->GetData();
-    current_texture_size_x= t->SizeX();
-    current_texture_size_y= t->SizeY();
+    current_texture_data= g_texture.GetData(texture_id);
+    current_texture_size_x= g_texture.SizeX(texture_id);
+    current_texture_size_y= g_texture.SizeY(texture_id);
     current_texture_size_x1= current_texture_size_x-1;
     current_texture_size_y1= current_texture_size_y-1;
-    current_texture_size_x_log2= t->SizeXLog2();
-    current_texture_size_y_log2= t->SizeYLog2();
+    current_texture_size_x_log2= g_texture.SizeXLog2(texture_id);
+    current_texture_size_y_log2= g_texture.SizeYLog2(texture_id);
 }
 
 void SetTextureRaw( const unsigned char* data, int size_x_log2, int size_y_log2 )
@@ -168,31 +168,31 @@ void SetTextureRaw( const unsigned char* data, int size_x_log2, int size_y_log2 
 
 }
 
-void SetTextureLod( const Texture* t, int lod )
+void SetTextureLod( const SBint texture_id, int lod )
 {
-    /*current_texture_max_lod= t->MaxLod();
+    /*current_texture_max_lod= g_texture.MaxLod(texture_id);
     int i;
     for( i= 0; i<= current_texture_max_lod; i++ )
-        current_texture_data_lods[i]= t->GetLodData(i);
+        current_texture_data_lods[i]= g_texture.GetLodData(texture_id, i);
     for( ; i<= PSR_MAX_TEXTURE_SIZE_LOG2; i++ )
         current_texture_data_lods[i]= current_texture_data_lods[ current_texture_max_lod ];*/
 
-	current_texture_data= t->GetLodData(lod);
-    current_texture_size_x= t->SizeX()>>lod;
-    current_texture_size_y= t->SizeY()>>lod;
+	current_texture_data= g_texture.GetLodData(texture_id, lod);
+    current_texture_size_x= g_texture.SizeX(texture_id)>>lod;
+    current_texture_size_y= g_texture.SizeY(texture_id)>>lod;
     current_texture_size_x1= current_texture_size_x-1;
     current_texture_size_y1= current_texture_size_y-1;
-    current_texture_size_x_log2= t->SizeXLog2() - lod;
-    current_texture_size_y_log2= t->SizeYLog2() - lod;
+    current_texture_size_x_log2= g_texture.SizeXLog2(texture_id) - lod;
+    current_texture_size_y_log2= g_texture.SizeYLog2(texture_id) - lod;
 
 	turbulence_amplitude_log2= 3-lod;//hack
 }
 
 
 
-void SetTexturePalette( const Texture* t )
+void SetTexturePalette( const SBint texture_id )
 {
-	current_texture_palette= t->GetPalette();
+	current_texture_palette= g_texture.GetPalette(texture_id);
 }
 void SetTexturePaletteRaw( const unsigned char* palette )
 {

@@ -4,8 +4,6 @@
 #include "rasterizer/rendering_state.h"
 #include "r_light.h"
 
-extern Texture* R_FindTexture(image_t* image);
-
 struct
 {
 	void* data;
@@ -371,12 +369,12 @@ void GenSurfacePerBlocks( msurface_t* surf, panzer_surf_cache_t* surf_cache )
 	int block_count_x= surf->extents[0]>>4;
 	int block_count_y= surf->extents[1]>>4;
 
-	Texture* tex= R_FindTexture( surf_cache->image );
-	b_tex_data= tex->GetLodData(mip);
+	SBint texture_id= surf_cache->image->texnum;
+	b_tex_data= g_texture.GetLodData(texture_id, mip);
 
-	b_tex_size_x1= (tex->SizeX()>>mip) - 1;
-	b_tex_size_y1= (tex->SizeY()>>mip) - 1;
-	b_tex_size_x_log2= tex->SizeXLog2() - mip;
+	b_tex_size_x1= (g_texture.SizeX(texture_id)>>mip) - 1;
+	b_tex_size_y1= (g_texture.SizeY(texture_id)>>mip) - 1;
+	b_tex_size_x_log2= g_texture.SizeXLog2(texture_id) - mip;
 
 	b_cache_width_log2= surf_cache->width_log2;
 

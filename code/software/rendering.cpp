@@ -5,8 +5,6 @@
 #include "rasterizer/rendering_state.h"
 
 
-extern Texture* R_FindTexture( char* name );
-extern Texture* R_FindTexture(image_t* image);
 extern int R_GetImageIndex(image_t* image);
 
 extern "C" void LoadTGA (char *name, byte **pic, int *width, int *height);
@@ -22,12 +20,6 @@ void DrawBrushEntity( entity_t* ent, m_Mat4* mat, m_Mat4* normal_mat, vec3_t cam
 void DrawAliasEntity(  entity_t* ent, m_Mat4* mat, m_Mat4* normal_mat, vec3_t cam_pos );
 void DrawBeam( entity_t* ent, m_Mat4* mat, m_Mat4* normal_mat, vec3_t cam_pos );
 
-extern "C" void ColorByteSwap(unsigned char *color)
-{
-	unsigned char tmp = color[0];
-	color[0] = color[2];
-	color[2] = tmp;
-}
 extern "C" void ColorFloatSwap(float *color)
 {
 	float tmp = color[0];
@@ -66,7 +58,7 @@ struct CharBuffer
 
 CharBuffer* front_chars;
 CharBuffer* back_chars;*/
-Texture* console_tex= NULL;
+SBint console_tex=0;
 void DrawCharString( int x, int y, const char* str );
 
 
@@ -115,7 +107,7 @@ m_Mat4 world_normals_matrix;
 void DrawChars( void* unused )
 {
 	image_t* img= PANZER_RegisterPic( "conchars" );
-	console_tex= R_FindTexture(img);
+	console_tex= img->texnum;
 
 	unsigned char* buff= PRast_GetFrontBuffer();
 
@@ -130,7 +122,7 @@ void DrawChars( void* unused )
 
 		unsigned int row= 15 - (back_chars->char_buffer[i]>>4);
 		unsigned int col= back_chars->char_buffer[i]&15;
-		const unsigned char* src= console_tex->GetData() + (col<<(3+2)) + (row<<(3+7+2));
+		const unsigned char* src= g_texture.GetData(console_tex) + (col<<(3+2)) + (row<<(3+7+2));
 
 		for( int y= 0; y< 8; y++, dst+=vid.width<<2, src+=128<<2)
 		{
@@ -175,7 +167,7 @@ void BackendDrawChar( void* data )
 
 	unsigned int row= 15 - (char_code>>4);
 	unsigned int col= char_code&15;
-	const unsigned char* src= console_tex->GetData() + (col<<(3+2)) + (row<<(3+7+2));
+	const unsigned char* src= g_texture.GetData(console_tex) + (col<<(3+2)) + (row<<(3+7+2));
 
 #ifdef PSR_MASM32
 	int dst_add= vid.width<<2;
@@ -310,7 +302,7 @@ extern "C" void PR_InitRendering()
 	InitParticles();
 
 	image_t* img= PANZER_RegisterPic( "conchars" );
-	console_tex= R_FindTexture(img);
+	console_tex= img->texnum;
 }
 extern "C" void PR_ShutdownRendering()
 {
@@ -449,8 +441,8 @@ extern "C" void PANZER_DrawStretchPic(int x, int y, int w, int h, char *name)
 	if( img == NULL )
 		return;
 
-	Texture* tex= R_FindTexture( img );
-	command_buffer.current_pos+= ComIn_SetTexture( (char*)command_buffer.buffer + command_buffer.current_pos, tex );
+	SBint texture_id= img->texnum;
+	command_buffer.current_pos+= ComIn_SetTexture( (char*)command_buffer.buffer + command_buffer.current_pos, texture_id );
 
 	int* b2= (int*)((char*)command_buffer.buffer + command_buffer.current_pos );
 	b2[0]= COMMAND_DRAW_SPRITE;
@@ -489,8 +481,8 @@ extern "C" void PANZER_DrawPic(int x, int y, char *name)
 	if( img == NULL )
 		return;
 
-	Texture* tex= R_FindTexture( img );
-	command_buffer.current_pos+= ComIn_SetTexture( (char*)command_buffer.buffer + command_buffer.current_pos, tex );
+	SBint texture_id= img->texnum;
+	command_buffer.current_pos+= ComIn_SetTexture( (char*)command_buffer.buffer + command_buffer.current_pos, texture_id );
 
 	int* b2= (int*)((char*)command_buffer.buffer + command_buffer.current_pos );
 	b2[0]= COMMAND_DRAW_SPRITE;
@@ -506,8 +498,8 @@ extern "C" void PANZER_DrawPic(int x, int y, char *name)
 	int* buff= (int*)((char*)command_buffer.buffer +  command_buffer.current_pos );
 	buff[0]= x;
 	buff[3]= vid.height - y;
-	buff[2]= x + tex->OriginalSizeX();
-	buff[1]= vid.height - ( y + tex->OriginalSizeY());
+	buff[2]= x + g_texture.OriginalSizeX(img->texnum);
+	buff[1]= vid.height - ( y + g_texture.OriginalSizeY(img->texnum) );
 	buff[4]= 0;
 	command_buffer.current_pos+= sizeof(int)*5;
 
@@ -652,8 +644,8 @@ void DrawTiles()
 	buff+= command_buffer.current_pos;
 	char* buff0= buff;
 
-	Texture* tex= R_FindTexture( img );
-	buff+= ComIn_SetTexture( buff, tex );
+	SBint texture_id= img->texnum;
+	buff+= ComIn_SetTexture( buff, texture_id );
 
 	*((int*)buff)= COMMAND_DRAW_SPRITE;
 	buff+= sizeof(int);
@@ -665,20 +657,20 @@ void DrawTiles()
 
 	buff+= sizeof(DrawSpriteCall);
 
-	int y_tiles= vid.height / tex->OriginalSizeY();
-	if( y_tiles * tex->OriginalSizeX() < vid.height ) y_tiles++;
+	int y_tiles= vid.height / g_texture.OriginalSizeY(img->texnum);
+	if( y_tiles * g_texture.OriginalSizeX(img->texnum) < vid.height ) y_tiles++;
 
-	int x_tiles= r_newrefdef.x / tex->OriginalSizeX();
-	if( x_tiles * tex->OriginalSizeX() < r_newrefdef.x ) x_tiles++;
+	int x_tiles= r_newrefdef.x / g_texture.OriginalSizeX(img->texnum);
+	if( x_tiles * g_texture.OriginalSizeX(img->texnum) < r_newrefdef.x ) x_tiles++;
 
 	for( int y= 0; y< y_tiles; y++ )
 	{
 		for( int x= 0; x< x_tiles; x++ )
 		{
-			((int*)buff)[0]=	 x * tex->OriginalSizeX();
-			((int*)buff)[1]=	 y * tex->OriginalSizeY();
-			((int*)buff)[2]= (x+1) * tex->OriginalSizeX();
-			((int*)buff)[3]= (y+1) * tex->OriginalSizeY();
+			((int*)buff)[0]=	 x * g_texture.OriginalSizeX(img->texnum);
+			((int*)buff)[1]=	 y * g_texture.OriginalSizeY(img->texnum);
+			((int*)buff)[2]= (x+1) * g_texture.OriginalSizeX(img->texnum);
+			((int*)buff)[3]= (y+1) * g_texture.OriginalSizeY(img->texnum);
 			((int*)buff)[4]= 65536;
 			 call->sprite_count++;
 			 buff+= 5 * sizeof(int);
@@ -686,31 +678,31 @@ void DrawTiles()
 		int x_shift= ( r_newrefdef.x + r_newrefdef.width );
 		for( int x= 0; x< x_tiles; x++ )
 		{
-			((int*)buff)[0]=	 x * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[1]=	 y * tex->OriginalSizeY();
-			((int*)buff)[2]= (x+1) * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[3]= (y+1) * tex->OriginalSizeY();
+			((int*)buff)[0]=	 x * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[1]=	 y * g_texture.OriginalSizeY(img->texnum);
+			((int*)buff)[2]= (x+1) * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[3]= (y+1) * g_texture.OriginalSizeY(img->texnum);
 			((int*)buff)[4]= 65536;
 			 call->sprite_count++;
 			 buff+= 5 * sizeof(int);
 		}
 	}
 
-	x_tiles= r_newrefdef.width / tex->OriginalSizeX();
-	if( x_tiles * tex->OriginalSizeX() < r_newrefdef.width ) x_tiles++;
+	x_tiles= r_newrefdef.width / g_texture.OriginalSizeX(img->texnum);
+	if( x_tiles * g_texture.OriginalSizeX(img->texnum) < r_newrefdef.width ) x_tiles++;
 
-	y_tiles= r_newrefdef.y / tex->OriginalSizeY();
-	if( y_tiles * tex->OriginalSizeY() < r_newrefdef.y ) y_tiles++;
+	y_tiles= r_newrefdef.y / g_texture.OriginalSizeY(img->texnum);
+	if( y_tiles * g_texture.OriginalSizeY(img->texnum) < r_newrefdef.y ) y_tiles++;
 
 	for( int y= 0; y< y_tiles; y++ )
 	{
 		int x_shift= r_newrefdef.x;
 		for( int x= 0; x< x_tiles; x++ )
 		{
-			((int*)buff)[0]=	 x * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[1]=	 y * tex->OriginalSizeY();
-			((int*)buff)[2]= (x+1) * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[3]= (y+1) * tex->OriginalSizeY();
+			((int*)buff)[0]=	 x * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[1]=	 y * g_texture.OriginalSizeY(img->texnum);
+			((int*)buff)[2]= (x+1) * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[3]= (y+1) * g_texture.OriginalSizeY(img->texnum);
 			((int*)buff)[4]= 65536;
 			 call->sprite_count++;
 			 buff+= 5 * sizeof(int);
@@ -718,10 +710,10 @@ void DrawTiles()
 		int y_shift= ( r_newrefdef.y + r_newrefdef.height );
 		for( int x= 0; x< x_tiles; x++ )
 		{
-			((int*)buff)[0]=	 x * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[1]=	 y * tex->OriginalSizeY() + y_shift;
-			((int*)buff)[2]= (x+1) * tex->OriginalSizeX() + x_shift;
-			((int*)buff)[3]= (y+1) * tex->OriginalSizeY() + y_shift;
+			((int*)buff)[0]=	 x * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[1]=	 y * g_texture.OriginalSizeY(img->texnum) + y_shift;
+			((int*)buff)[2]= (x+1) * g_texture.OriginalSizeX(img->texnum) + x_shift;
+			((int*)buff)[3]= (y+1) * g_texture.OriginalSizeY(img->texnum) + y_shift;
 			((int*)buff)[4]= 65536;
 			 call->sprite_count++;
 			 buff+= 5 * sizeof(int);

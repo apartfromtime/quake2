@@ -7,8 +7,6 @@
 
 extern "C" void ColorByteSwap(unsigned char *color);
 extern "C" void ColorFloatSwap(float *color);
-extern Texture* R_FindTexture( char* name );
-extern Texture* R_FindTexture(image_t* image);
 extern int R_GetImageIndex(image_t* image);
 
 
@@ -69,12 +67,13 @@ void DrawSpriteEntity( entity_t* ent, m_Mat4* mat, vec3_t cam_pos )
 	char* buff0= buff;
 	
 	int frame= ent->frame %sprite->numframes;
-	Texture* tex;
-	if( ent->skin == NULL )
-		tex= R_FindTexture( model->skins[frame] );
-	else
-		tex= R_FindTexture( ent->skin );
-	buff+= ComIn_SetTexture( buff, tex );
+	SBint texture_id;
+	if ( ent->skin == NULL ) {
+		texture_id = model->skins[frame]->texnum;
+	} else {
+		texture_id = ent->skin->texnum;
+	}
+	buff+= ComIn_SetTexture( buff, texture_id );
 
 	*((int*)buff)= COMMAND_DRAW_SPRITE;
 	buff+= sizeof(int);
@@ -739,18 +738,17 @@ void DrawAliasEntity( entity_t* ent, m_Mat4* mat, m_Mat4* normal_mat, vec3_t cam
 	if( (ent->flags&RF_TRANSLUCENT) != 0 && ent->alpha > 0.05f )
 		buff+= ComIn_SetConstantBlendFactor( buff, int(ent->alpha*245.0f) );
 
-	Texture* tex;
+	SBint texture_id;
 	int current_texture_frame;
-	if( model->num_skins != 0 )
-	{
+	if ( model->num_skins != 0 ) {
 		current_texture_frame= ent->skinnum % model->num_skins;
-		tex= R_FindTexture( ent->model->skins[current_texture_frame] );
+		texture_id= ent->model->skins[current_texture_frame]->texnum;
+	} else {
+		texture_id = ent->skin->texnum;			// for player skins
 	}
-	else
-		tex= R_FindTexture( ent->skin );//for player skins
 	
-	buff+= ComIn_SetTexture( buff, tex );
-	int tex_y_shift= tex_coord_shift + ( (tex->OriginalSizeY() - tex->SizeY())<<16 );
+	buff+= ComIn_SetTexture( buff, texture_id );
+	int tex_y_shift= tex_coord_shift + ( (g_texture.OriginalSizeY(texture_id) - g_texture.SizeY(texture_id))<<16 );
 
 	*((int*)buff)= COMMAND_DRAW_TRIANGLE;
 	buff+= sizeof(int);

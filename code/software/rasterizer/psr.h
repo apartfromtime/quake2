@@ -5,6 +5,25 @@
 #include <stdio.h>
 #include <string.h>
 
+// Type definitions
+typedef unsigned int SBenum;
+typedef unsigned char SBboolean;
+typedef unsigned int SBbitfield;
+typedef void SBvoid;
+typedef signed char SBbyte;
+typedef short SBshort;
+typedef int SBint;
+typedef long long SBlong;
+typedef unsigned char SBubyte;
+typedef unsigned short SBushort;
+typedef unsigned int SBuint;
+typedef unsigned long long SBulong;
+typedef int SBsizei;
+typedef float SBfloat;
+typedef float SBclampf;
+typedef double SBdouble;
+typedef double SBclampd;
+
 #ifndef DEFINE_FIXED16_T
 typedef int fixed16_t;
 #define DEFINE_FIXED16_T

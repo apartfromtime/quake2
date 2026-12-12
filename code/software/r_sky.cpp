@@ -6,42 +6,32 @@ extern "C" void ColorFloatSwap(float *color);
 /*
 ----sky buffer-------
 */
-Texture sky_textures[6];
-image_t sky_images[6];
+image_t* sky_images[6];
 bool is_any_sky= false;
 char current_sky_name[MAX_QPATH]= {0,0,0,0};
 float sky_rotation_speed;
 vec3_t sky_rotation_axis;
 
-//extern "C" void LoadTGA (char *name, byte **pic, int *width, int *height);
-
-
-extern "C" void PANZER_SetSky(char *name, float rotate, vec3_t axis)
+extern "C" void PANZER_SetSky(char* name, float rotate, vec3_t axis)
 {
-	sky_rotation_speed= rotate;
-	VectorCopy( axis, sky_rotation_axis );
+	sky_rotation_speed = rotate;
+	VectorCopy(axis, sky_rotation_axis);
 	VectorNormalize(sky_rotation_axis);
+	strcpy(current_sky_name, name);
 
-	if( strcmp( current_sky_name, name ) != 0 )
+	static const char* const suf[6] = { "rt", "up", "ft", "lf", "dn", "bk" };
+	char	pathname[MAX_QPATH];
+	for (int i = 0; i < 6; i++)
 	{
-		strcpy( current_sky_name, name );
+		Com_sprintf(pathname, sizeof(pathname), "env/%s%s.tga", name, suf[i]);
+		sky_images[i] = R_FindImage(pathname, it_sky);
 
-		static const char*const suf[6] = {"rt", "up", "ft", "lf", "dn", "bk"};
-		char	pathname[MAX_QPATH];
-		for( int i= 0; i< 6; i++ )
-		{
-			Com_sprintf (pathname, sizeof(pathname), "env/%s%s.tga", name, suf[i]);
-			if( sky_images[i].pixels[0] != NULL )
-				free(sky_images[i].pixels[0]);
-			LoadTGA( pathname, &sky_images[i].pixels[0], &sky_images[i].width, &sky_images[i].height );
-
-			for( int j= 0; j< sky_images[i].width * sky_images[i].height*4; j+=4 )
-				ColorByteSwap( sky_images[i].pixels[0] + j );
-
-			sky_textures[i].Create( sky_images[i].width, sky_images[i].height, NULL, sky_images[i].pixels[0] );
+		if (sky_images[i] == NULL) {
+			ri.Con_Printf(PRINT_ALL, "PANZER_SetSky: can't load sky image %s\n", pathname);
+			continue;
 		}
 	}
-	is_any_sky= true;
+	is_any_sky = true;
 }
 
 #define SKY_SIZE (Q2_UNITS_PER_METER*2)
@@ -112,10 +102,10 @@ void TransformSkybox()
 }
 void GetSkyDrawFuncAndTexParameters()
 {
-	sky_tex_scaler= float( sky_textures[0].SizeX() ) * (65536.0f * 0.5f  / float(SKY_SIZE) );
-	sky_tex_scaler*= 1.0f - 2.0f / float( sky_textures[0].SizeX() );
+	sky_tex_scaler= float( g_texture.SizeX( sky_images[0]->texnum ) ) * (65536.0f * 0.5f  / float(SKY_SIZE) );
+	sky_tex_scaler*= 1.0f - 2.0f / float( g_texture.SizeX( sky_images[0]->texnum ) );
 
-	sky_tex_shift= (1<<16) * sky_textures[0].SizeX() / 2 - (1<<16);
+	sky_tex_shift= (1<<16) * g_texture.SizeX( sky_images[0]->texnum ) / 2 - (1<<16);
 
 	if( strcmp( r_texture_mode->string, "texture_linear" ) == 0 )
 	{
@@ -168,7 +158,7 @@ void DrawSkyBoxFaces( const m_Mat4* rot_mat, float dst_to_skybox )
 		buff+= command_buffer.current_pos;
 		char* buff0= buff;
 
-		buff+= ComIn_SetTexture( buff, sky_textures + i );
+		buff+= ComIn_SetTexture( buff, sky_images[i]->texnum );
 
 		((int*)buff)[0]= COMMAND_DRAW_TRIANGLE;
 		buff+= sizeof(int);

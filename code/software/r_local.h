@@ -71,11 +71,12 @@ typedef enum
 
 typedef struct image_s
 {
-	char    name[MAX_QPATH];        // game path, including extension
-	imagetype_t     type;
-	int             width, height;
-	qboolean        transparent;    // true if any 255 pixels in image
-	int             registration_sequence;  // 0 = free
+	char		name[MAX_QPATH];        // game path, including extension
+	imagetype_t type;
+	int         width, height;
+	qboolean    transparent;    // true if any 255 pixels in image
+	int         registration_sequence;  // 0 = free
+	int			texnum;						// texture binding
 	byte		*pixels[4];				// mip levels
 } image_t;
 

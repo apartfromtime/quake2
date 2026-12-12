@@ -17,10 +17,10 @@ void SetConstantLight( int l );
 void SetConstantColor( const unsigned char* color );
 void SetConstantTime( fixed16_t time );
 
-void SetTexture( const Texture* t );
-void SetTextureLod( const Texture* t, int lod );
+void SetTexture( const SBint texture_id);
+void SetTextureLod( const SBint texture_id, int lod );
 void SetTextureRaw( const unsigned char* data, int size_x_log2, int size_y_log2 );
-void SetTexturePalette( const Texture* t );
+void SetTexturePalette( const SBint texture_id);
 void SetTexturePaletteRaw( const unsigned char* palette );
 void SetLightmap( const unsigned char* lightmap_data, int width );
 
@@ -126,20 +126,20 @@ unsigned int ComIn_SetConstantTime( void* command_buffer, fixed16_t time )
 	*((int*)command_buffer)= time;
 	return sizeof(int)*2;
 }
-unsigned int ComIn_SetTexture( void* command_buffer, const Texture* texture )
+unsigned int ComIn_SetTexture( void* command_buffer, SBint texture_id )
 {
 	*((int*)command_buffer)= COMMAND_SET_TEXTURE;
 	command_buffer= ( (int*)command_buffer ) + 1;
-	*((const Texture**)command_buffer)= texture;
-	return sizeof(Texture*) + sizeof(int);
+	*((SBint*)command_buffer)= texture_id;
+	return sizeof(SBint) + sizeof(int);
 }
-unsigned int ComIn_SetTextureLod( void* command_buffer, const Texture* texture, int lod )
+unsigned int ComIn_SetTextureLod( void* command_buffer, SBint texture_id, int lod )
 {
 	((int*)command_buffer)[0]= COMMAND_SET_TEXTURE_LOD;
 	((int*)command_buffer)[1]= lod; 
 	command_buffer= ( (int*)command_buffer ) + 2;
-	*((const Texture**)command_buffer)= texture;
-	return sizeof(Texture*) + sizeof(int)*2;
+	*((SBint*)command_buffer)= texture_id;
+	return sizeof(SBint) + sizeof(int)*2;
 }
 
 unsigned int ComIn_SetTextureRaw( void* command_buffer, const unsigned char* data, int size_x_log2, int size_y_log2 )
@@ -270,15 +270,15 @@ unsigned int ComOut_SetConstantTime( const void* command_buffer )
 
 unsigned int ComOut_SetTexture( const void* command_buffer )
 {
-	Draw::SetTexture( *((Texture**)command_buffer) );
-	return sizeof(Texture*);
+	Draw::SetTexture( *((SBint*)command_buffer) );
+	return sizeof(SBint);
 }
 unsigned int ComOut_SetTextureLod( const void* command_buffer )
 {
 	int lod= ((int*)command_buffer)[0];
 	command_buffer= ((int*)command_buffer) + 1;
-	Draw::SetTextureLod( *((Texture**)command_buffer), lod );
-	return sizeof(Texture*) + sizeof(int);
+	Draw::SetTextureLod( *((SBint*)command_buffer), lod );
+	return sizeof(SBint) + sizeof(int);
 }
 
 unsigned int ComOut_SetTextureRaw( const void* command_buffer )
@@ -293,8 +293,8 @@ unsigned int ComOut_SetTextureRaw( const void* command_buffer )
 
 unsigned int ComOut_SetTexturePalette( const void* command_buffer )
 {
-	Draw::SetTexturePalette( *((Texture**)command_buffer) );
-	return sizeof(Texture*);
+	Draw::SetTexturePalette( *((SBint*)command_buffer) );
+	return sizeof(SBint);
 }
 unsigned int ComOut_SetTexturePaletteRaw( const void* command_buffer )
 {

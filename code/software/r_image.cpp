@@ -3,9 +3,6 @@
 
 #define	MAX_RIMAGES	1024
 image_t		r_images[MAX_RIMAGES];
-image_t		white_image;
-Texture		textures[MAX_RIMAGES];
-Texture		white_texture;
 int			numr_images;
 
 /*
@@ -358,20 +355,6 @@ void R_LoadWal(char *name, image_t *image)
 
 }
 
-void InitWhiteImage()
-{
-	const int white_tex_size = 16;
-
-	white_image.height = white_tex_size;
-	white_image.width = white_tex_size;
-	white_image.pixels[0] = (byte *)malloc(white_tex_size * white_tex_size);
-
-	static unsigned char white_img_data[white_tex_size * white_tex_size * 4];
-	memset(white_img_data, 128, sizeof(white_img_data));
-
-	white_texture.Create(white_tex_size, white_tex_size, NULL, white_img_data, Texture::RESIZE_NO, false);
-}
-
 image_t *
 R_FindFreeImage()
 {
@@ -386,37 +369,6 @@ R_FindFreeImage()
 	}
 	ri.Sys_Error(ERR_DROP, "MAX_RIMAGES");
 	return NULL;
-}
-
-Texture *
-R_FindTexture(image_t *image)
-{
-	int i = image - r_images;
-	if (i >= 0 && i < MAX_RIMAGES) {
-		return textures + i;
-	}
-
-	if (white_texture.GetData() == NULL) {
-		InitWhiteImage();
-	}
-	return &white_texture;
-}
-
-Texture *
-R_FindTexture(char *name)
-{
-	for (int i = 0; i < numr_images; i++)
-	{
-		if (!strcmp(name, r_images[i].name)) {
-			r_images[i].registration_sequence = registration_sequence;
-			return textures + i;
-		}
-	}
-
-	if (white_texture.GetData() == NULL) {
-		InitWhiteImage();
-	}
-	return &white_texture;
 }
 
 int
@@ -448,10 +400,18 @@ R_FindImage(char *name, imagetype_t type)
 
 	image_t *img = R_FindFreeImage();
 	int len = strlen(name);
+	SBubyte* pPalette = NULL;
 	if (!strcmp(name + len - 4, ".tga")) {
-		// TODO: LoadTGA
+		LoadTGA(name, img->pixels, &img->width, &img->height);
+		img->registration_sequence = registration_sequence;
+		strcpy(img->name, name);
+		img->type = type;
 		ResizeToPowerOfTwo = true;
 		ConvertToRGBA = false;
+		for (int j = 0; j < img->width * img->height * 4; j += 4)
+		{
+			ColorByteSwap(img->pixels[0] + j);
+		}
 	} else if (!strcmp(name + len - 4, ".pcx")) {
 		LoadPCX(name, img->pixels, NULL, &img->width, &img->height);
 		img->registration_sequence = registration_sequence;
@@ -461,11 +421,13 @@ R_FindImage(char *name, imagetype_t type)
 			ResizeToPowerOfTwo = true;
 		}
 		ConvertToRGBA = true;
+		pPalette = (SBubyte*)d_8to24table;
 	} else if (!strcmp(name + len - 4, ".wal")) {
 		R_LoadWal(name, img);
 		img->registration_sequence = registration_sequence;
 		ResizeToPowerOfTwo = true;
 		ConvertToRGBA = false;
+		pPalette = (SBubyte*)d_8to24table;
 	} else {
 		return NULL;
 	}
@@ -479,10 +441,7 @@ R_FindImage(char *name, imagetype_t type)
 		}
 	}
 
-	bool BuildPaletteLods = r_palettized_textures->value != 0.0f &&
-		type == it_wall;
-
-	int t = img - r_images;
+	bool BuildPaletteLods = r_palettized_textures->value != 0.0f && type == it_wall;
 
 	Texture::ResizeMode ResizeMode;
 	if (ResizeToPowerOfTwo) {
@@ -495,15 +454,14 @@ R_FindImage(char *name, imagetype_t type)
 		ResizeMode = Texture::RESIZE_NO;
 	}
 
-	textures[t].Create(img->width, img->height,
-		(unsigned char *)d_8to24table, img->pixels[0], ResizeMode,
-		BuildPaletteLods);
+	img->texnum = g_texture.Create(img->width, img->height, pPalette, img->pixels[0],
+		ResizeMode, BuildPaletteLods);
 
-	if (ConvertToRGBA || r_palettized_textures->value == 0.0f) {
-		textures[t].ConvertFromIndexedToRGBA();
+	if ((ConvertToRGBA || r_palettized_textures->value == 0.0f) && pPalette) {
+		g_texture.ConvertFromIndexedToRGBA(img->texnum);
 		if (img->transparent) {
 			int alpha_color = d_8to24table[255];
-			textures[t].SetColorKeyToAlpha((unsigned char *)&alpha_color, 255);
+			g_texture.SetColorKeyToAlpha(img->texnum, (SBubyte *)&alpha_color, 255);
 		}
 	}
 
@@ -527,10 +485,13 @@ R_FreeUnusedImages()
 		}
 		if (img->registration_sequence != registration_sequence) {
 			img->registration_sequence = 0;
-			free(img->pixels[0]);
+			
+			g_texture.Delete(img->texnum);
+			if (img->pixels[0]) {
+				free(img->pixels[0]);
+				img->pixels[0] = NULL;
+			}
 			memset(img, 0, sizeof(image_t));
-			// free this image
-			// TODO - do free work
 		}
 	}
 }
